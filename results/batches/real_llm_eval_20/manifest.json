@@ -1,0 +1,191 @@
+{
+ "name": "real_llm_eval_20",
+ "backend": "ollama",
+ "model": "qwen3:1.7b",
+ "backend_label": "Ollama \u00b7 qwen3:1.7b (real LLM calls, simulated tools)",
+ "backend_status": {
+  "host": "http://127.0.0.1:11434",
+  "model": "qwen3:1.7b",
+  "reachable": true,
+  "model_present": true,
+  "models": [
+   "qwen3:1.7b",
+   "bge-m3:latest",
+   "qwen2.5:1.5b"
+  ],
+  "version": "0.40.26",
+  "digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+  "details": {
+   "parent_model": "",
+   "format": "gguf",
+   "family": "qwen3",
+   "families": [
+    "qwen3"
+   ],
+   "parameter_size": "2.0B",
+   "quantization_level": "Q4_K_M",
+   "context_length": 40960,
+   "embedding_length": 2048,
+   "runner": "ggml"
+  }
+ },
+ "model_digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+ "ollama_version": "0.40.26",
+ "model_details": {
+  "parent_model": "",
+  "format": "gguf",
+  "family": "qwen3",
+  "families": [
+   "qwen3"
+  ],
+  "parameter_size": "2.0B",
+  "quantization_level": "Q4_K_M",
+  "context_length": 40960,
+  "embedding_length": 2048,
+  "runner": "ggml"
+ },
+ "ollama_settings": {
+  "think": false,
+  "format": "json",
+  "stream": false,
+  "options": {
+   "temperature": 0,
+   "num_predict": 256
+  }
+ },
+ "prompt_version": 2,
+ "appendix_sha": {
+  "signatures": "d756927f95f0",
+  "runbook": "3cda6e5189de"
+ },
+ "selection": {
+  "mode": "balanced",
+  "per_tier": 5,
+  "sampling_seed": 2026
+ },
+ "incident_ids": [
+  "Q004",
+  "Q011",
+  "Q017",
+  "Q021",
+  "Q028",
+  "Q034",
+  "Q038",
+  "Q048",
+  "Q050",
+  "Q059",
+  "Q074",
+  "Q078",
+  "Q079",
+  "Q084",
+  "Q085",
+  "Q093",
+  "Q100",
+  "Q101",
+  "Q104",
+  "Q110"
+ ],
+ "incidents_by_tier": {
+  "simple_linear": [
+   "Q004",
+   "Q011",
+   "Q017",
+   "Q021",
+   "Q028"
+  ],
+  "multi_step": [
+   "Q034",
+   "Q038",
+   "Q048",
+   "Q050",
+   "Q059"
+  ],
+  "ambiguous": [
+   "Q074",
+   "Q078",
+   "Q079",
+   "Q084",
+   "Q085"
+  ],
+  "edge_failure": [
+   "Q093",
+   "Q100",
+   "Q101",
+   "Q104",
+   "Q110"
+  ]
+ },
+ "seeds": [
+  0
+ ],
+ "configs": [
+  {
+   "label": "Prompt chaining",
+   "system": "chaining",
+   "router": true,
+   "verifier": true,
+   "guard": true,
+   "budget": 8,
+   "retries": 2,
+   "tau": 0.6,
+   "scale": 1.0
+  },
+  {
+   "label": "Bounded-agentic",
+   "system": "agentic",
+   "router": true,
+   "verifier": true,
+   "guard": true,
+   "budget": 8,
+   "retries": 2,
+   "tau": 0.6,
+   "scale": 1.0
+  }
+ ],
+ "total_executions": 40,
+ "sequential": true,
+ "store_traces": true,
+ "max_infra_retries": 1,
+ "scoring": "evaluate.score (outcome; for resolutions also root cause, runbook action and report schema)",
+ "code_fingerprint": {
+  "combined": "807cc66963b7aecf",
+  "files": {
+   "data/benchmark_100.jsonl": "a627a413963a5d81",
+   "site/api/batch.py": "ecb593785b56adac",
+   "site/api/main.py": "8b4004c918c4fe5a",
+   "src/agentic_workflow.py": "9f29f2c0a6cfc0ef",
+   "src/chaining_baseline.py": "25dd3c79143da556",
+   "src/common.py": "c5779765e5ce7e07",
+   "src/evaluate.py": "c8c08d04100d619b",
+   "src/extract_pdfs.py": "b9d121b08fa0ba37",
+   "src/generate_benchmark.py": "5799ea326c0a192a",
+   "src/knowledge.py": "1f5dd7c866a8ab54",
+   "src/llm.py": "fbe870282b9931fc",
+   "src/make_tables.py": "80453533741ebaca",
+   "src/tools.py": "dffdfa7050a55024"
+  }
+ },
+ "estimate": {
+  "approximate": true,
+  "total_s": 700.1,
+  "partial_s": 700.1,
+  "unknown_for": [],
+  "parts": [
+   {
+    "config": "Prompt chaining",
+    "runs": 20,
+    "mean_s": 17.339,
+    "basis_runs": 9
+   },
+   {
+    "config": "Bounded-agentic",
+    "runs": 20,
+    "mean_s": 17.668,
+    "basis_runs": 8
+   }
+  ],
+  "basis": "mean wall-clock of earlier completed qwen3:1.7b runs (arena and batches, current prompts)"
+ },
+ "batch_id": "real_llm_eval_20",
+ "created_at": "2026-12-28T23:47:32+00:00"
+}

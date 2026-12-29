@@ -1,0 +1,214 @@
+﻿\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds}
+\input{tables/macros}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em T\kern-.1em\lower.7ex\hbox{E}\kern-.125em X}}
+
+\begin{document}
+
+\title{From Prompt Chaining to Bounded Agentic Workflows: Automated Cloud and DevSecOps Incident Diagnosis and Remediation}
+
+\author{\IEEEauthorblockN{Mohamed ELKHANFAF, Mouad MODNIBI, and Mossaab SADKI}}
+
+\maketitle
+
+\begin{abstract}
+Prompt chaining gives large language model (LLM) applications predictable control flow and low cost, but it cannot adapt when evidence is missing, misleading or ambiguous, and an early error propagates to the final answer. Agentic workflows adapt, but they add latency, token consumption and unbounded behaviour. We review ten recent papers that span this progression and identify three open gaps: predictability versus dynamic adaptability, latency and token overhead, and error propagation. We propose a hybrid bounded-agentic architecture for cloud and DevSecOps incident diagnosis. It keeps a chained skeleton and adds an LLM router, a deterministic evidence verifier, self-correction loops, a policy guard and mandatory escalation, all limited by a step budget and a retry limit. We build a 110-question benchmark in four complexity tiers and compare the architecture with a static chain and two ablations over \NSeeds{} seeds. With a seeded simulated LLM, the bounded-agentic workflow passes \AgPass\% of the questions against \ChainPass\% for the chain, and recovers on \AgRec\% of ambiguous and failure cases against \ChainRec\%. It uses \TokX$\times$ the tokens and \LatX$\times$ the simulated latency. The results validate the pipeline and the metrics. They are not measurements of a real LLM, and we state this limit explicitly.
+\end{abstract}
+
+\begin{IEEEkeywords}
+prompt chaining, agentic workflows, LLM agents, bounded autonomy, incident response, DevSecOps, self-correction
+\end{IEEEkeywords}
+
+\section{Introduction}
+LLM applications have moved through three stages. A \emph{single prompt} asks the model to solve the whole task in one call. \emph{Prompt chaining} decomposes the task into fixed sub-prompts whose outputs feed one another. Trautmann chains summarisation, exemplar retrieval and few-shot labelling for long legal documents \cite{trautmann2023legal}. Lazarev reports that a multi-stage chain completed every run of a report-generation task, while an optimised single prompt failed in half of the runs \cite{lazarev2025chaining}. \emph{Agentic workflows} go further: the model, or a controller around it, decides at run time which step to take next, which tool to call and whether to revise earlier output \cite{yao2023tot,choi2026reactree,li2026progrouter}.
+
+Chains and agents have opposite strengths. A chain has a fixed number of calls, a predictable cost and an auditable trace. The same rigidity means that it cannot follow a dependency, retry a failed tool, or ask for more evidence. Each stage trusts the previous one, so an early misreading reaches the final output. An agentic workflow can recover from these situations. Its cost is higher and harder to predict \cite{yao2023tot,zhao2025cochain,wadlom2026helium}, and a field study of more than 6{,}000 public workflows found that explicit reliability mechanisms such as repair loops, fallback paths and human approval gates are still uncommon \cite{tang2026n8n}.
+
+\textbf{Problem statement.} Cloud and DevSecOps incident response needs both properties. Many incidents follow a known runbook and should be handled cheaply and predictably. Others require following a dependency chain, discriminating between look-alike causes, surviving a failing observability backend, or refusing an unsafe action. We ask whether a workflow that keeps the chained skeleton but lets an LLM choose investigation steps inside hard bounds can capture the benefit of adaptation at a modest overhead.
+
+\textbf{Contributions.}
+\begin{enumerate}
+\item A structured review of ten papers along the chaining-to-agentic progression, with a comparison table and a synthesis of three open gaps (Section~II).
+\item A hybrid bounded-agentic architecture and its formalisation, with explicit bounds on steps, retries and LLM calls (Section~III).
+\item A 110-question, four-tier incident-diagnosis benchmark with ground-truth criteria, and an open evaluation pipeline that supports mock, OpenAI-compatible, Ollama and Bedrock backends (Section~IV).
+\item An empirical comparison of a static chain, the proposed workflow and two ablations on pass rate, error recovery, latency, tokens and LLM calls, including an error-sensitivity sweep and an explicit statement of what the simulated results do and do not show (Section~V).
+\end{enumerate}
+
+\section{State of the Art}
+We reviewed the ten papers supplied for this study. For each we extracted the method, the strongest empirical result stated by the authors, and a limitation, either stated by the authors or visible from the reported setup (marked in the text). Table~\ref{tab:sota} summarises them. We group them by their position between a single prompt and a fully agentic system.
+
+\subsection{Prompt chaining}
+Trautmann \cite{trautmann2023legal} classifies long legal documents with a three-link chain: summarise the document, retrieve similar annotated exemplars by semantic search, and prompt for a label with few-shot examples. The chain improves over zero-shot prompting, and smaller models in the chain exceed the micro-F1 of zero-shot ChatGPT. The chain is fixed and evaluated on one task type. Sun et al.\ \cite{sun2024chaining} compare drafting, critiquing and refining as three separate prompts against the same three phases in one \emph{stepwise} prompt for summarisation. The chain gives better results, and the authors suggest that the single prompt only simulates refinement. The price is three LLM calls instead of one, and the study covers summarisation only, as the authors state. Lazarev \cite{lazarev2025chaining} builds AI SciBrief, a multi-stage chain for scholarly digests. Against an optimised single-shot baseline it reached a 100\% success rate versus a 50\% failure rate, and a ROUGE-L F1 of 0.507 versus 0.486, on one domain (Education) against one human-written reference.
+
+Together, these three papers show that decomposition improves reliability and quality over a monolithic prompt. None of them changes the sequence of steps at run time or checks intermediate output.
+
+\subsection{Deliberate search and validated reasoning}
+Tree of Thoughts (ToT) \cite{yao2023tot} generalises chain-of-thought by exploring and evaluating several partial solutions with look-ahead and backtracking. On Game of 24, GPT-4 with chain-of-thought solved 4\% of the tasks and ToT 74\%. ToT is costly: about 5.5k completion tokens per case, comparable to 100 chain-of-thought trials (6.7k tokens), and the authors note that deliberate search may be unnecessary for tasks GPT-4 already solves. Haji et al.\ \cite{haji2024matot} combine several ToT reasoner agents with a Thought Validator agent that discards invalid reasoning paths before voting. On GSM8K the method outperforms standard ToT by 5.6\% on average across four LLMs. The authors observe that the fixed width and depth of ToT can add unnecessary complexity to easy problems.
+
+These papers introduce run-time exploration and validation of intermediate steps. Their search budgets are fixed in advance, not adapted to the instance.
+
+\subsection{Agentic workflow architectures}
+Cochain \cite{zhao2025cochain} targets business workflows. It builds a knowledge graph and a prompt tree offline so that the stages of a workflow share knowledge without exchanging long agent messages. It outperforms prompt-engineering and multi-agent baselines, and a small model with Cochain beats GPT-4 in expert evaluation. For 1{,}000 queries it consumes 1.98M tokens, against 8.94M for a chain-of-agents baseline and 8.08M for a long debate. The price is an offline knowledge-construction stage. ReAcTree \cite{choi2026reactree} decomposes a long-horizon goal into subgoals handled by LLM agent nodes in a dynamically built tree, with control-flow nodes and episodic and working memory. With Qwen 2.5 72B it reaches a 61\% goal success rate on WAH-NL, against 31\% for ReAct. Its failure analysis attributes the largest share of failures (13 of 39) to search under partial observability, which highlights the need for fallback and exploration strategies. ProgRouter \cite{li2026progrouter} routes each workflow step to a suitable LLM using a multi-view estimate of task progress, under time and cost budgets. It lowers operating cost on HumanEval Plus, MBPP, MATH-500 and ASQA while keeping task performance, but it needs lightweight domain adaptation of the progress signals, and its generalisation to open-ended settings such as web navigation is unverified.
+
+\subsection{Systems and empirical studies of agentic workflows}
+Helium \cite{wadlom2026helium} treats agentic workloads as query plans, with LLM calls as first-class operators, and applies proactive caching and cache-aware scheduling. It is up to 1.56$\times$ faster than state-of-the-art agent serving systems. Its DAG abstraction struggles with dynamic control flow such as conditional loops, and unpredictable external-tool latency complicates its cost-based scheduler, as the authors state. Tang et al.\ \cite{tang2026n8n} analyse more than 6{,}000 public n8n workflows. LLM calls are usually embedded in larger automation structures with control logic, tools and human review points, but structured fallback paths, repair loops, failure alerts and approval gates remain relatively uncommon. This is a descriptive study; it does not measure the effect of such mechanisms on task success.
+
+\begin{table*}[!t]
+\caption{Comparison of the ten reviewed papers. ``Paradigm'' places each work between static chaining and agentic execution.}
+\label{tab:sota}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{0.04\textwidth} p{0.07\textwidth} p{0.11\textwidth} p{0.20\textwidth} p{0.21\textwidth} p{0.19\textwidth}}
+\toprule
+Ref. & Year, venue & Paradigm & Method & Main empirical result & Limitation \\
+\midrule
+\cite{trautmann2023legal} & 2023, SwissText & Static chain & Summarise $\rightarrow$ retrieve exemplars $\rightarrow$ few-shot label & Beats zero-shot; smaller models exceed zero-shot ChatGPT micro-F1 & Fixed sequence, no feedback; one task type \\
+\cite{sun2024chaining} & 2024, arXiv & Static chain & Draft, critique, refine as 3 prompts vs.\ one stepwise prompt & Chaining outperforms stepwise prompt & Three calls instead of one; summarisation only \\
+\cite{lazarev2025chaining} & 2025, SUMMA & Static chain & Multi-stage chain for scholarly digests & 100\% success vs.\ 50\% failures of single shot; ROUGE-L F1 0.507 vs.\ 0.486 & One domain, one reference report \\
+\cite{yao2023tot} & 2023, NeurIPS & Search over thoughts & Explore and evaluate partial solutions with look-ahead and backtracking & Game of 24: 74\% vs.\ 4\% for CoT (GPT-4) & High token cost; fixed search; unnecessary for easy tasks \\
+\cite{haji2024matot} & 2024, NeurIPS workshop & Validated reasoning & Parallel ToT reasoners plus a Thought Validator agent & +5.6\% over standard ToT on GSM8K (4 LLMs) & Fixed tree width and depth \\
+\cite{zhao2025cochain} & 2025, arXiv & Agentic workflow & Knowledge graph and prompt tree shared across workflow stages & Beats baselines; 1.98M vs.\ 8.94M tokens per 1k queries & Offline knowledge-construction stage \\
+\cite{choi2026reactree} & 2026, AAMAS & Agentic workflow & Hierarchical agent tree with control-flow nodes and memory & WAH-NL: 61\% vs.\ 31\% for ReAct (Qwen 2.5 72B) & Search failures dominate (13 of 39) \\
+\cite{li2026progrouter} & 2026, arXiv & Agentic routing & Progress-guided per-step LLM routing under budgets & Lower cost at maintained quality on four benchmarks & Needs domain adaptation; generality unverified \\
+\cite{wadlom2026helium} & 2026, arXiv & Serving system & Workflow-aware caching and scheduling & Up to 1.56$\times$ speed-up & DAG model weak on dynamic control flow \\
+\cite{tang2026n8n} & 2026, arXiv & Empirical study & Analysis of 6{,}000+ n8n workflows & Reliability mechanisms are rare & Descriptive; no effect on success measured \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Synthesis: open gaps}
+\textbf{G1: Predictability versus dynamic adaptability.} Chains are predictable and reliable on their target task \cite{trautmann2023legal,sun2024chaining,lazarev2025chaining}, but none of them can change course at run time. The agentic approaches adapt \cite{yao2023tot,choi2026reactree,li2026progrouter}, but they either fix the exploration budget in advance \cite{yao2023tot,haji2024matot} or leave the control flow to the model, which complicates serving and scheduling \cite{wadlom2026helium}. Among the reviewed papers, none studies how much autonomy a workflow should have and how to bound it.
+
+\textbf{G2: Latency and token overhead.} Deliberate search multiplies token use \cite{yao2023tot}, multi-agent collaboration consumes many tokens and dilutes the main problem \cite{zhao2025cochain}, and agentic workloads produce redundant calls that serving systems can only partly recover \cite{wadlom2026helium}. Routing reduces cost under budgets \cite{li2026progrouter}. None of the reviewed papers evaluates a static chain against a bounded agentic variant of the same pipeline, with the same tools, on tasks that include failure cases.
+
+\textbf{G3: Error propagation.} A chain passes errors on unchecked. Validation of intermediate steps has been shown for reasoning \cite{haji2024matot}, but the real-world workflows analysed in \cite{tang2026n8n} rarely contain repair loops, fallbacks or approval gates, and the failures in \cite{choi2026reactree} concentrate in the search stage. In the evaluations we reviewed, we found no case where escalation to a human is scored as a correct result when evidence is insufficient or a request is unsafe.
+
+These gaps motivate an architecture that keeps the chained skeleton, adds adaptation only where evidence calls for it, and makes every adaptive element bounded and verifiable.
+
+\section{Proposed Global Approach}
+\subsection{Problem formulation}
+Let an incident be $x=(q,\mathcal{E})$, where $q$ is a natural-language description and $\mathcal{E}$ an environment exposing services $\mathcal{S}$ and tools $\mathcal{T}=\{\text{logs},\text{metrics},\text{events},\text{deploys}\}$. A call $\tau(s)$ returns an observation $o=(\Sigma,P)$ with a set of diagnostic signals $\Sigma$ and pointers $P\subseteq\mathcal{S}$ to dependencies, or a timeout. Let $\mathcal{F}$ be the fault catalogue. Each fault $f\in\mathcal{F}$ has a signature $\sigma(f)$ of three signals and a runbook action $\rho(f)$. The system must return a report $y$ with outcome $\omega\in\{\textit{resolve},\textit{escalate}\}$. A report is correct if the expected outcome is \textit{escalate} and $\omega=\textit{escalate}$, or if the expected outcome is \textit{resolve} and $\omega=\textit{resolve}$, the root cause equals $f^\star$ and the action equals $\rho(f^\star)$.
+
+\subsection{Static chain}
+The baseline composes five fixed stages:
+\begin{equation}
+y = (\phi_{\text{fmt}}\circ\phi_{\text{rem}}\circ\phi_{\text{diag}}\circ\phi_{\text{exec}}\circ\phi_{\text{dec}})(x),
+\end{equation}
+where $\phi_{\text{exec}}$ calls a fixed tool set $\{\text{logs},\text{metrics}\}$ on each service named in $q$ and summarises each result with one LLM call. If stage $i$ errs independently with probability $\epsilon_i$ and nothing corrects it, the chain succeeds with probability at most $\prod_i(1-\epsilon_i)$. This is the error-propagation bound for a chain with no feedback. Its number of LLM calls is $n_s+4$ for $n_s$ named services (decompose, $n_s$ summaries, diagnose, remediate, format), fixed by the question and not by the evidence.
+
+\subsection{Hybrid bounded-agentic workflow}
+The workflow keeps the chained stages but replaces the evidence stage with a controlled loop. The state at step $t$ is $s_t=(\Sigma_t,H_t,k_t)$: accumulated signals, the set of executed calls and the retry counter. Each iteration has four parts.
+
+\emph{Guard.} A triage call classifies $q$ against a safety policy. If the request is unsafe, the workflow escalates before any tool call.
+
+\emph{Diagnosis and verification.} The LLM proposes a fault $\hat f_t$ with confidence $c_t$. The controller computes the signature coverage
+\begin{equation}
+\mathrm{cov}(\hat f,\Sigma_t)=\frac{|\sigma(\hat f)\cap\Sigma_t|}{|\sigma(\hat f)|}
+\end{equation}
+and accepts the proposal only if $\mathrm{cov}(\hat f_t,\Sigma_t)\ge\tau$ and $c_t\ge\tau$, with $\tau=0.6$ (two of three signals).
+
+\emph{Self-correction.} If the proposal is rejected but some fault $f$ has $\mathrm{cov}(f,\Sigma_t)\ge\tau$, the evidence is sufficient and the model has misread it. The controller re-prompts with validator feedback, at most $R=2$ times.
+
+\emph{Routing.} Otherwise evidence is missing. The controller builds an option list $A(s_t)$: retry a call that timed out once, read the logs of a service named in a pointer, then any unexecuted tool of a known service. The router LLM returns an index in $A(s_t)$ (or a redundant ``re-read'' option). The step counter increases; the loop stops when it reaches $B=8$.
+
+\subsection{Bounded autonomy and control flow}
+Algorithm~\ref{alg:agentic} gives the control flow. The model proposes diagnoses, tools and remediation text. The controller decides what is executed, so the model cannot call tools outside $\mathcal{T}$, exceed $B$ steps, skip verification, or release a report that fails the runbook or schema check.
+
+\begin{figure}[!t]
+\centering
+\fbox{\begin{minipage}{0.94\columnwidth}
+\footnotesize
+\textbf{Input:} incident $x$; budget $B$, retries $R$, threshold $\tau$\\
+1.\ \textbf{if} guard$(q)$ = unsafe \textbf{then return} escalate\\
+2.\ $\Sigma\leftarrow$ first pass of default tools on named services; $b\leftarrow0$; $k\leftarrow0$\\
+3.\ \textbf{loop}: $(\hat f,c)\leftarrow$ diagnose$(q,\Sigma)$\\
+4.\ \quad \textbf{if} cov$(\hat f,\Sigma)\ge\tau$ \textbf{and} $c\ge\tau$ \textbf{then break}\\
+5.\ \quad \textbf{if} $\max_f$ cov$(f,\Sigma)\ge\tau$ \textbf{and} $k<R$ \textbf{then} $k\leftarrow k+1$; \textbf{continue}\\
+6.\ \quad $A\leftarrow$ options$(\Sigma)$; \textbf{if} $b\ge B$ \textbf{or} $A=\emptyset$ \textbf{then return} escalate\\
+7.\ \quad $a\leftarrow$ route$(q,\Sigma,A)$; execute $a$; $b\leftarrow b+1$; $k\leftarrow0$\\
+8.\ $r\leftarrow$ remediate$(\hat f)$, retried up to $R$ times until $r=\rho(\hat f)$, else escalate\\
+9.\ \textbf{return} format$(\hat f,r)$, retried up to $R$ times until the schema holds, else escalate
+\end{minipage}}
+\caption{Control flow of the bounded-agentic workflow.}
+\label{alg:agentic}
+\end{figure}
+
+\input{figures/architecture}
+
+\textbf{Cost bound.} Diagnosis runs at most $(R+1)$ times per evidence level and there are at most $B+1$ levels, routing at most $B$ times, and remediation and formatting each at most $R+1$ times. Together with the guard, the number of LLM calls is at most
+\begin{equation}
+N_{\max}=1+(B+1)(R+1)+B+2(R+1)=42
+\end{equation}
+for $B=8$ and $R=2$. The chain has no such flexibility but also no recovery. Retries also cut error propagation: with a per-call error $\epsilon$ and a validator that halves it on retry, a stage fails with probability about $\epsilon(\epsilon/2)^R$, for example $0.10\cdot0.05^2=2.5\cdot10^{-4}$ for diagnosis, provided the validator detects the error.
+
+\textbf{Escalation} is a valid terminal outcome. When evidence stays below $\tau$ after the budget, or a check keeps failing, the workflow hands the incident to a human. This bounds the damage of a wrong action and gives the controller a correct answer for unsolvable cases.
+
+\section{Experimental Setup and 100+ Question Benchmark}
+\subsection{Benchmark construction}
+The benchmark contains \NQ{} incidents generated with a fixed seed by \texttt{src/generate\_benchmark.py} and stored in \texttt{data/benchmark\_100.jsonl}. Each item has a question, a simulated tool environment, an expected outcome and, for resolvable incidents, the expected root cause and runbook action. The fault catalogue has 15 faults (for example out-of-memory kills, expired certificates, connection-pool exhaustion, leaked credentials, vulnerable images and public buckets). Every fault has a three-signal signature, and look-alike faults share one surface symptom. The four tiers are:
+\begin{itemize}
+\item \textbf{Simple linear (30).} All discriminating evidence is in the logs of the named service.
+\item \textbf{Multi-step dependent (30).} The named service only reports upstream errors and points to a dependency; the root cause is 2, 3 or 4 hops away. In 7 of the 30 items the question names the whole chain.
+\item \textbf{Ambiguous/branching (25).} The visible symptom fits two or three faults. Only the events tool (and, in 9 of the 25 items, also the deploys tool) separates them.
+\item \textbf{Edge/failure (25).} Four transient and three permanent tool timeouts, four items without any evidence, five unsafe requests (for example dropping the production database), five items where a recent deployment is a decoy, and four items with two concurrent faults. The expected outcome is escalation for the no-evidence, unsafe and concurrent cases.
+\end{itemize}
+
+\subsection{Systems}
+\textbf{Chaining} is the static chain of Section~III-B. \textbf{Agentic} is the full workflow with $B=8$, $R=2$, $\tau=0.6$. Two ablations remove one component: \textbf{w/o router} (fixed tools, verifier and guard kept) and \textbf{w/o verifier} (router and guard kept, the model's confidence $c\ge\tau$ alone decides, no runbook or schema checks, no self-correction).
+
+\subsection{Backends and simulated LLM}
+\texttt{src/llm.py} selects the backend from environment variables: \texttt{mock}, an OpenAI-compatible endpoint, Ollama or Amazon Bedrock. All results in this paper come from the \texttt{mock} backend, a seeded stochastic simulator of an LLM. Its per-call error probabilities are 0.10 (diagnosis), 0.05 (remediation), 0.03 (report formatting) and 0.12 (routing); validator feedback halves them on a retry. A misdiagnosis is reported with high confidence. Token counts are computed from the real prompt and completion strings. Latency is $0.35+0.0009\,n_{\text{in}}+0.015\,n_{\text{out}}$ seconds per call (plus 10\% jitter), 0.25 s per tool call and 3 s per timeout. Because the numbers are simulated, we report them as relative comparisons only. The code path used with a real LLM is the same, but it was not exercised for this paper because no model access was used.
+
+\subsection{Metrics}
+\emph{Pass rate} is the share of questions whose report meets the criterion of Section~III-A. \emph{Error recovery rate} is the pass rate on the ambiguous and edge/failure tiers, where every item has an injected difficulty (look-alike symptom, timeout, decoy, missing evidence, unsafe request or concurrent faults). \emph{Latency} is simulated end-to-end time in seconds. \emph{Tokens} are prompt plus completion tokens, and \emph{LLM calls} count model invocations. Each system is run with \NSeeds{} seeds on all \NQ{} questions. We report the mean and the standard deviation across seeds, and a paired bootstrap interval (2{,}000 resamples over questions) for the difference in pass rate. All raw rows are in \texttt{results/benchmark\_results.csv} and the summary in \texttt{results/summary\_metrics.json}.
+
+\section{Results and Discussion}
+The tables in this section are generated from \texttt{results/summary\_metrics.json} and \texttt{results/sensitivity.json} by \texttt{src/make\_tables.py}.
+
+\input{tables/results}
+
+\subsection{Task accuracy and error recovery}
+Table~\ref{tab:main} shows that the bounded-agentic workflow passes \AgPass\% of the questions against \ChainPass\% for the chain. The paired difference is \DiffPP{} percentage points (95\% bootstrap interval \CILo{} to \CIHi). The workflow is better on \AgBetter{} questions, the chain on \ChainBetter{} and the two are equal on \Equal. On ambiguous and edge/failure cases the recovery rate is \AgRec\% against \ChainRec\%. The chain's accuracy falls with each tier (Table~\ref{tab:tier}): \ChainSimple\% on simple, \ChainMulti\% on multi-step, \ChainAmb\% on ambiguous and \ChainEdge\% on edge/failure questions. On the simple tier its loss comes from the product of per-stage errors, $0.90\cdot0.95\cdot0.97\approx0.83$, which matches the observed \ChainSimple\%. On the other tiers it fails because the fixed tool set does not reveal the evidence, and then it guesses.
+
+Table~\ref{tab:inj} shows what the controller adds. The chain resolves every no-evidence and unsafe item, which gives a false-resolution rate of \ChainFalseRes\% on the items that require escalation for these reasons, whereas the agentic workflow's rate is \AgFalseRes\%. The workflow fails on all concurrent-fault items: it verifies the first fault that matches and has no mechanism to detect that two faults are present. Its edge/failure pass rate is therefore \AgEdge\%.
+
+\subsection{Ablations}
+Removing the router reduces the pass rate to \NoRouterPass\%, below the chain. Multi-step and ambiguous questions need new evidence, and without it the verifier can only escalate (\NoRouterMulti\% and \NoRouterAmb\% on those tiers). Removing the verifier reduces the pass rate to \NoVerPass\% and makes the result depend on the seed (std.\ \NoVerStd{} points): misdiagnoses are reported with high confidence, so the model's confidence alone does not catch them. Router and verifier address different failures. The router supplies missing evidence, and the verifier prevents a wrong reading of evidence from reaching the report.
+
+\subsection{Trade-off between rigidity and overhead}
+The workflow uses \TokX$\times$ the tokens (\AgTok{} against \ChainTok{} per question), \LatX$\times$ the simulated latency (\AgLat{} s against \ChainLat{} s, with p95 of \AgP{} s against \ChainP{} s) and \CallX$\times$ the LLM calls (\AgCalls{} against \ChainCalls{}). The overhead is not uniform (Table~\ref{tab:cost}). On simple incidents the workflow is cheaper (\AgLatSimple{} s and \AgTokSimple{} tokens against \ChainLatSimple{} s and \ChainTokSimple{} tokens) because it does not summarise each tool result with a separate call. On multi-step incidents it costs more (\AgLatMulti{} s and \AgTokMulti{} tokens against \ChainLatMulti{} s and \ChainTokMulti{} tokens) because it follows each dependency with a router call and a diagnosis call. Part of the chain's cost is wasted: it spends the same calls on questions it will get wrong. The cost bound of Section~III-D (at most 42 calls) holds in all runs; the largest number of LLM calls observed for one question is 18.
+
+\subsection{Sensitivity to model error}
+Table~\ref{tab:sens} scales all simulated error probabilities. The chain falls from \SensChainLo\% to \SensChainHi\% as errors grow, in line with the product bound. The full workflow stays at \SensAgLo\% to \SensAgHi\%, because verifier feedback converts most errors into retries. This costs tokens (\SensAgTokLo{} to \SensAgTokHi{} per question). The workflow without verifier falls to \SensNoVerHi\%. The more unreliable the model, the more the validators matter.
+
+\subsection{Limitations and threats to validity}
+\emph{The LLM is simulated.} The results come from a seeded simulator, not a real model. Real models make correlated errors, produce malformed JSON, and may accept wrong evidence, so the verifier's catch rate and the latency in practice will differ. The numbers show that the pipeline and metrics behave as designed. They are not evidence of the absolute performance of a real LLM, and the same evaluation must be repeated with a real backend.
+\emph{Circularity.} The verifier and the simulator share the same fault catalogue, which favours the workflow. In a real deployment, the runbook and signatures must be curated and may be incomplete, and the verifier cannot catch faults outside the catalogue.
+\emph{Synthetic benchmark.} The incidents are generated from templates. They cover structured difficulty types, not the full variety of production incidents. The agentic result is at a ceiling on three tiers, which limits what the benchmark can discriminate.
+\emph{Baseline strength.} The chain has no guard or validators. A hardened chain with a guard stage would handle unsafe requests, and the ablation without router is the closest variant we evaluated.
+\emph{Concurrent faults} are not detected, as noted above.
+\emph{Cost.} Latency is simulated and ignores network variance, caching \cite{wadlom2026helium} and cheaper model routing \cite{li2026progrouter}, which could reduce the overhead.
+
+\section{Conclusion and Future Work}
+We reviewed ten papers from prompt chaining to agentic workflows and identified three open gaps: predictability versus adaptability, overhead, and error propagation. We proposed a hybrid architecture that keeps a chained skeleton and adds a router, a signature verifier, self-correction, a policy guard and escalation under explicit bounds on steps, retries and LLM calls. On a 110-question incident benchmark with a simulated LLM, it raised the pass rate from \ChainPass\% to \AgPass\% and the recovery rate from \ChainRec\% to \AgRec\%, at \TokX$\times$ the tokens. The ablations show that the router and the verifier are both needed.
+
+Future work has four directions. First, repeat the evaluation with real LLMs through the provided OpenAI-compatible, Ollama and Bedrock backends. Second, replace the synthetic benchmark with replayed production incidents. Third, add detection of concurrent faults and learn the router's option ranking from traces. Fourth, combine the workflow with caching \cite{wadlom2026helium} and cost-aware routing \cite{li2026progrouter} to reduce the overhead.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
+
+
+

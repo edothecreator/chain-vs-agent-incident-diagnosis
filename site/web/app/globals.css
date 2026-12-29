@@ -1,0 +1,53 @@
+﻿@import "tailwindcss";
+
+/* Design tokens: deep navy surfaces, teal/blue accents, amber = verification/warning, red = failure. */
+@theme {
+  --color-bg: #0a1120;
+  --color-surface: #0f182b;
+  --color-surface-2: #142035;
+  --color-surface-3: #1a2840;
+  --color-line: #1f2d47;
+  --color-line-strong: #2c3d5c;
+  --color-fg: #e5ecf6;
+  --color-fg-2: #b4c0d4;
+  --color-muted: #7d8ba3;
+  --color-faint: #56647d;
+  --color-teal: #2dd4bf;
+  --color-teal-dim: #134e4a;
+  --color-blue: #60a5fa;
+  --color-blue-dim: #1e3a5f;
+  --color-amber: #f5b544;
+  --color-amber-dim: #4a3510;
+  --color-red: #f87171;
+  --color-red-dim: #4c1d1d;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jbmono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root { color-scheme: dark; }
+html { scroll-padding-top: 4rem; }
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Diagram motion: only elements carrying these classes move, and only while a step is active. */
+@keyframes dash-flow { to { stroke-dashoffset: -16; } }
+.edge-active { stroke-dasharray: 5 3; animation: dash-flow 0.6s linear infinite; }
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.dot-active { animation: pulse-dot 1s ease-in-out infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.9s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .edge-active, .dot-active, .spin { animation: none; }
+}
+
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] > summary .chev { transform: rotate(90deg); }
+
+input[type="range"] { accent-color: var(--color-teal); }
+select, input { color-scheme: dark; }

@@ -1,0 +1,35 @@
+# third-party papers (redistribution not assumed; see paper/references.bib for arXiv IDs) and their extracted text
+papers/*.pdf
+extracted/
+# presentation workspace (not part of the published project)
+.defense/
+# dependencies and build output
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+__pycache__/
+*.pyc
+.pytest_cache/
+# LaTeX build files (paper/main.pdf is kept)
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+# local backups, logs and editor files
+results/real_model_runs.backup.jsonl
+*.out.txt
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# finished presentation deck (same workflow as .defense/)
+Soutenance/

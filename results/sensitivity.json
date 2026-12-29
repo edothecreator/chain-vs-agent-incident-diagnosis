@@ -1,0 +1,74 @@
+{
+  "0.5": {
+    "chaining": {
+      "pass_rate": 47.27,
+      "tokens": 437.9
+    },
+    "agentic": {
+      "pass_rate": 96.36,
+      "tokens": 630.5
+    },
+    "agentic_no_router": {
+      "pass_rate": 41.82,
+      "tokens": 259.7
+    },
+    "agentic_no_verifier": {
+      "pass_rate": 87.88,
+      "tokens": 589.6
+    }
+  },
+  "1.0": {
+    "chaining": {
+      "pass_rate": 43.03,
+      "tokens": 437.9
+    },
+    "agentic": {
+      "pass_rate": 96.36,
+      "tokens": 660.6
+    },
+    "agentic_no_router": {
+      "pass_rate": 41.82,
+      "tokens": 265.4
+    },
+    "agentic_no_verifier": {
+      "pass_rate": 78.48,
+      "tokens": 584.3
+    }
+  },
+  "2.0": {
+    "chaining": {
+      "pass_rate": 35.76,
+      "tokens": 437.8
+    },
+    "agentic": {
+      "pass_rate": 96.36,
+      "tokens": 725.6
+    },
+    "agentic_no_router": {
+      "pass_rate": 41.82,
+      "tokens": 274.7
+    },
+    "agentic_no_verifier": {
+      "pass_rate": 60.0,
+      "tokens": 566.5
+    }
+  },
+  "3.0": {
+    "chaining": {
+      "pass_rate": 26.97,
+      "tokens": 437.7
+    },
+    "agentic": {
+      "pass_rate": 95.15,
+      "tokens": 812.2
+    },
+    "agentic_no_router": {
+      "pass_rate": 41.82,
+      "tokens": 285.3
+    },
+    "agentic_no_verifier": {
+      "pass_rate": 41.21,
+      "tokens": 542.6
+    }
+  }
+}

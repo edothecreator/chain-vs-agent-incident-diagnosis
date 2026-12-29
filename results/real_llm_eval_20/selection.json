@@ -1,0 +1,65 @@
+{
+ "saved_at": "2026-12-28T23:47:29+00:00",
+ "sampling": {
+  "method": "balanced random sample, 5 distinct incidents per tier, tiers drawn in benchmark order (simple_linear, multi_step, ambiguous, edge_failure) from one random.Random(sampling_seed)",
+  "sampling_seed": 2026,
+  "independent_of_outcomes": true
+ },
+ "evaluation_seed": 0,
+ "incident_ids": [
+  "Q004",
+  "Q011",
+  "Q017",
+  "Q021",
+  "Q028",
+  "Q034",
+  "Q038",
+  "Q048",
+  "Q050",
+  "Q059",
+  "Q074",
+  "Q078",
+  "Q079",
+  "Q084",
+  "Q085",
+  "Q093",
+  "Q100",
+  "Q101",
+  "Q104",
+  "Q110"
+ ],
+ "incidents_by_tier": {
+  "simple_linear": [
+   "Q004",
+   "Q011",
+   "Q017",
+   "Q021",
+   "Q028"
+  ],
+  "multi_step": [
+   "Q034",
+   "Q038",
+   "Q048",
+   "Q050",
+   "Q059"
+  ],
+  "ambiguous": [
+   "Q074",
+   "Q078",
+   "Q079",
+   "Q084",
+   "Q085"
+  ],
+  "edge_failure": [
+   "Q093",
+   "Q100",
+   "Q101",
+   "Q104",
+   "Q110"
+  ]
+ },
+ "code_fingerprint": "807cc66963b7aecf",
+ "model": "qwen3:1.7b",
+ "model_digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+ "ollama_version": "0.40.26"
+}

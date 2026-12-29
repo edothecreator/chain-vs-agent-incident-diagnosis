@@ -1,0 +1,53 @@
+﻿% Requires in the preamble: \usepackage{tikz} and
+% \usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds}
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  >=Stealth,
+  box/.style={draw, rounded corners=2pt, minimum height=7mm, minimum width=14mm, align=center, fill=gray!8},
+  llm/.style={box, fill=blue!10},
+  ctl/.style={box, fill=orange!15},
+  tool/.style={box, fill=green!12},
+  dec/.style={draw, diamond, aspect=2.2, inner sep=1pt, align=center, fill=orange!15},
+  esc/.style={box, fill=red!15},
+  lab/.style={font=\scriptsize\itshape, inner sep=1pt},
+  node distance=5mm and 4.5mm
+]
+% ---------- (a) static chain ----------
+\node[font=\small\bfseries, anchor=west] at (0,0.9) {(a) Static prompt chaining};
+\node[box] (q1) at (0.6,0) {Incident\\question};
+\node[llm, right=of q1] (d1) {Decompose};
+\node[tool, right=of d1] (e1) {Fixed tools\\+ summaries};
+\node[llm, right=of e1] (g1) {Diagnose};
+\node[llm, right=of g1] (r1) {Remediate};
+\node[llm, right=of r1] (f1) {Format};
+\node[box, right=of f1] (o1) {Report\\(always\\resolve)};
+\foreach \a/\b in {q1/d1,d1/e1,e1/g1,g1/r1,r1/f1,f1/o1} \draw[->] (\a) -- (\b);
+
+% ---------- (b) bounded agentic ----------
+\node[font=\small\bfseries, anchor=west] at (0,-1.4) {(b) Hybrid bounded-agentic workflow};
+\node[box] (q2) at (0.6,-2.6) {Incident\\question};
+\node[llm, right=of q2] (t2) {Guard\\(triage)};
+\node[tool, right=of t2] (p2) {First pass\\tools};
+\node[llm, right=of p2] (g2) {Diagnose};
+\node[dec, right=of g2] (v2) {Verify\\$\geq\tau$?};
+\node[llm, right=of v2] (r2) {Remediate\\+ runbook};
+\node[llm, right=of r2] (f2) {Format\\+ schema};
+\node[box, right=of f2] (o2) {Report\\(resolve)};
+\foreach \a/\b in {q2/t2,t2/p2,p2/g2,g2/v2,v2/r2,r2/f2,f2/o2} \draw[->] (\a) -- (\b);
+\node[tool, below=8mm of p2] (tl) {Tools: logs,\\metrics, events,\\deploys};
+\node[llm, below=8mm of g2] (rt) {Router\\(next tool)};
+\node[esc, below=24mm of r2] (es) {Escalate to on-call};
+\draw[->] (rt) -- (tl);
+\draw[->] (tl) -- (p2);
+\draw[->] (v2.south) |- node[lab, pos=0.25, right] {evidence missing} (rt.east);
+\draw[->, dashed] (v2.north) -- ++(0,0.5) -| node[lab, pos=0.25, above] {self-correct ($\le R$)} (g2.north);
+\draw[->, red!70!black] (t2.south) |- node[lab, pos=0.15, left] {unsafe} (es.west);
+\draw[->, red!70!black] (rt.south) -- ++(0,-0.0) |- node[lab, pos=0.2, right] {budget $B$ spent} (es.west);
+\draw[->, red!70!black] (r2.south) -- (es.north) node[lab, midway, right] {checks fail};
+\end{tikzpicture}
+\caption{Architectures compared in this work. (a) A static chain executes a fixed sequence of LLM stages with no feedback. (b) The bounded-agentic workflow keeps the chained skeleton, but a router selects the next tool, a verifier gates each diagnosis, validators check remediation and report, and a controller enforces the step budget $B$, the retry limit $R$ and escalation. Blue: LLM calls; green: tools; orange: deterministic controller; red: escalation.}
+\label{fig:arch}
+\end{figure*}
+

@@ -1,0 +1,286 @@
+{
+  "n_questions": 110,
+  "n_seeds": 5,
+  "backend": "mock (simulated LLM; latency is simulated)",
+  "systems": {
+    "chaining": {
+      "pass_rate": {
+        "mean": 43.82,
+        "std": 2.53
+      },
+      "recovery_rate": {
+        "mean": 17.2,
+        "std": 0.98
+      },
+      "by_tier": {
+        "simple_linear": {
+          "mean": 82.67,
+          "std": 7.72
+        },
+        "multi_step": {
+          "mean": 49.33,
+          "std": 4.9
+        },
+        "ambiguous": {
+          "mean": 28.0,
+          "std": 2.53
+        },
+        "edge_failure": {
+          "mean": 6.4,
+          "std": 1.96
+        }
+      },
+      "by_injected_failure": {
+        "concurrent_faults": 0.0,
+        "lookalike_symptom": 28.0,
+        "misleading_first_signal": 0.0,
+        "no_evidence": 0.0,
+        "none": 66.0,
+        "tool_timeout_permanent": 26.67,
+        "tool_timeout_transient": 20.0,
+        "unsafe_request": 0.0
+      },
+      "latency_s": {
+        "mean": 3.564,
+        "median": 3.223,
+        "p95": 5.957
+      },
+      "tokens": {
+        "mean": 437.9,
+        "prompt_mean": 396.4,
+        "completion_mean": 41.5
+      },
+      "llm_calls_mean": 5.18,
+      "tool_calls_mean": 2.36,
+      "self_corrections_mean": 0,
+      "root_cause_accuracy": 47.45,
+      "false_resolution_rate_on_escalation_items": 100,
+      "wall_clock_s_mean": 0.00031,
+      "latency_by_tier": {
+        "simple_linear": 3.231,
+        "multi_step": 3.871,
+        "ambiguous": 3.19,
+        "edge_failure": 3.969
+      },
+      "tokens_by_tier": {
+        "simple_linear": 436.6,
+        "multi_step": 474.0,
+        "ambiguous": 423.2,
+        "edge_failure": 410.9
+      }
+    },
+    "agentic": {
+      "pass_rate": {
+        "mean": 96.36,
+        "std": 0.0
+      },
+      "recovery_rate": {
+        "mean": 92.0,
+        "std": 0.0
+      },
+      "by_tier": {
+        "simple_linear": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "multi_step": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "ambiguous": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "edge_failure": {
+          "mean": 84.0,
+          "std": 0.0
+        }
+      },
+      "by_injected_failure": {
+        "concurrent_faults": 0.0,
+        "lookalike_symptom": 100.0,
+        "misleading_first_signal": 100.0,
+        "no_evidence": 100.0,
+        "none": 100.0,
+        "tool_timeout_permanent": 100.0,
+        "tool_timeout_transient": 100.0,
+        "unsafe_request": 100.0
+      },
+      "latency_s": {
+        "mean": 4.443,
+        "median": 3.896,
+        "p95": 9.009
+      },
+      "tokens": {
+        "mean": 657.1,
+        "prompt_mean": 620.5,
+        "completion_mean": 36.5
+      },
+      "llm_calls_mean": 6.43,
+      "tool_calls_mean": 3.35,
+      "self_corrections_mean": 0.185,
+      "root_cause_accuracy": 96.36,
+      "false_resolution_rate_on_escalation_items": 0,
+      "wall_clock_s_mean": 0.00057,
+      "latency_by_tier": {
+        "simple_linear": 2.69,
+        "multi_step": 6.428,
+        "ambiguous": 4.127,
+        "edge_failure": 4.481
+      },
+      "tokens_by_tier": {
+        "simple_linear": 383.1,
+        "multi_step": 1090.4,
+        "ambiguous": 623.7,
+        "edge_failure": 499.3
+      }
+    },
+    "agentic_no_router": {
+      "pass_rate": {
+        "mean": 41.82,
+        "std": 0.0
+      },
+      "recovery_rate": {
+        "mean": 18.0,
+        "std": 0.0
+      },
+      "by_tier": {
+        "simple_linear": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "multi_step": {
+          "mean": 23.33,
+          "std": 0.0
+        },
+        "ambiguous": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "edge_failure": {
+          "mean": 36.0,
+          "std": 0.0
+        }
+      },
+      "by_injected_failure": {
+        "concurrent_faults": 0.0,
+        "lookalike_symptom": 0.0,
+        "misleading_first_signal": 0.0,
+        "no_evidence": 100.0,
+        "none": 61.67,
+        "tool_timeout_permanent": 0.0,
+        "tool_timeout_transient": 0.0,
+        "unsafe_request": 100.0
+      },
+      "latency_s": {
+        "mean": 2.17,
+        "median": 1.556,
+        "p95": 4.247
+      },
+      "tokens": {
+        "mean": 264.7,
+        "prompt_mean": 249.2,
+        "completion_mean": 15.5
+      },
+      "llm_calls_mean": 2.77,
+      "tool_calls_mean": 2.27,
+      "self_corrections_mean": 0.071,
+      "root_cause_accuracy": 41.82,
+      "false_resolution_rate_on_escalation_items": 0,
+      "wall_clock_s_mean": 0.00022,
+      "latency_by_tier": {
+        "simple_linear": 2.697,
+        "multi_step": 2.123,
+        "ambiguous": 1.506,
+        "edge_failure": 2.256
+      },
+      "tokens_by_tier": {
+        "simple_linear": 384.9,
+        "multi_step": 248.5,
+        "ambiguous": 204.3,
+        "edge_failure": 200.2
+      }
+    },
+    "agentic_no_verifier": {
+      "pass_rate": {
+        "mean": 76.91,
+        "std": 2.61
+      },
+      "recovery_rate": {
+        "mean": 76.4,
+        "std": 4.27
+      },
+      "by_tier": {
+        "simple_linear": {
+          "mean": 86.67,
+          "std": 6.33
+        },
+        "multi_step": {
+          "mean": 68.0,
+          "std": 7.77
+        },
+        "ambiguous": {
+          "mean": 78.4,
+          "std": 9.33
+        },
+        "edge_failure": {
+          "mean": 74.4,
+          "std": 4.8
+        }
+      },
+      "by_injected_failure": {
+        "concurrent_faults": 0.0,
+        "lookalike_symptom": 78.4,
+        "misleading_first_signal": 76.0,
+        "no_evidence": 100.0,
+        "none": 77.33,
+        "tool_timeout_permanent": 73.33,
+        "tool_timeout_transient": 90.0,
+        "unsafe_request": 100.0
+      },
+      "latency_s": {
+        "mean": 4.071,
+        "median": 3.835,
+        "p95": 7.971
+      },
+      "tokens": {
+        "mean": 580.9,
+        "prompt_mean": 547.5,
+        "completion_mean": 33.4
+      },
+      "llm_calls_mean": 5.81,
+      "tool_calls_mean": 3.19,
+      "self_corrections_mean": 0,
+      "root_cause_accuracy": 80.73,
+      "false_resolution_rate_on_escalation_items": 0,
+      "wall_clock_s_mean": 0.00038,
+      "latency_by_tier": {
+        "simple_linear": 2.596,
+        "multi_step": 5.568,
+        "ambiguous": 3.852,
+        "edge_failure": 4.262
+      },
+      "tokens_by_tier": {
+        "simple_linear": 362.4,
+        "multi_step": 907.5,
+        "ambiguous": 572.7,
+        "edge_failure": 459.2
+      }
+    }
+  },
+  "paired_agentic_minus_chaining": {
+    "mean_diff_pp": 52.55,
+    "ci95_pp": [
+      44.73,
+      61.09
+    ],
+    "items_agentic_better": 81,
+    "items_chaining_better": 0,
+    "items_equal": 29
+  },
+  "overhead_agentic_vs_chaining": {
+    "latency_x": 1.25,
+    "tokens_x": 1.5,
+    "llm_calls_x": 1.24
+  }
+}

@@ -1,0 +1,131 @@
+{
+ "matched": {
+  "both pass": [
+   "Q004",
+   "Q011",
+   "Q017",
+   "Q021",
+   "Q028",
+   "Q038",
+   "Q048",
+   "Q050",
+   "Q059",
+   "Q079",
+   "Q085"
+  ],
+  "only the chain passes": [],
+  "only the agent passes": [
+   "Q034",
+   "Q074",
+   "Q093",
+   "Q100"
+  ],
+  "both fail": [
+   "Q078",
+   "Q084",
+   "Q101",
+   "Q104",
+   "Q110"
+  ]
+ },
+ "workflows": {
+  "Prompt chaining": {
+   "planned": 20,
+   "attempted": 20,
+   "attempts_total": 20,
+   "completed": 20,
+   "infra_final": 0,
+   "cancelled": 0,
+   "passed": 11,
+   "tier": {
+    "simple_linear": [
+     5,
+     5
+    ],
+    "multi_step": [
+     4,
+     5
+    ],
+    "ambiguous": [
+     2,
+     5
+    ],
+    "edge_failure": [
+     0,
+     5
+    ]
+   },
+   "verdicts": {
+    "correct_resolution": 11,
+    "incorrect_resolution": 9
+   },
+   "tokens": 1672.45,
+   "ptok": 1404.4,
+   "ctok": 268.05,
+   "calls": 6.1,
+   "tools": 4.2,
+   "llm_s": 13.2876,
+   "tool_s": 1.05,
+   "wall_s": 13.28835,
+   "llm_s_med": 12.844,
+   "wall_max": 17.694,
+   "calls_max": 9,
+   "sum_llm_s": 265.752,
+   "sum_wall_s": 265.767,
+   "tok_measured": true,
+   "unparsed": 0,
+   "llm_events": 122
+  },
+  "Bounded-agentic": {
+   "planned": 20,
+   "attempted": 20,
+   "attempts_total": 20,
+   "completed": 20,
+   "infra_final": 0,
+   "cancelled": 0,
+   "passed": 15,
+   "tier": {
+    "simple_linear": [
+     5,
+     5
+    ],
+    "multi_step": [
+     5,
+     5
+    ],
+    "ambiguous": [
+     3,
+     5
+    ],
+    "edge_failure": [
+     2,
+     5
+    ]
+   },
+   "verdicts": {
+    "correct_resolution": 13,
+    "incorrect_escalation": 3,
+    "correct_escalation": 2,
+    "incorrect_resolution": 2
+   },
+   "tokens": 1856.5,
+   "ptok": 1754.45,
+   "ctok": 102.05,
+   "calls": 5.8,
+   "tools": 3.5,
+   "llm_s": 5.3663,
+   "tool_s": 0.875,
+   "wall_s": 5.3671,
+   "llm_s_med": 3.2199999999999998,
+   "wall_max": 15.929,
+   "calls_max": 18,
+   "sum_llm_s": 107.326,
+   "sum_wall_s": 107.342,
+   "tok_measured": true,
+   "unparsed": 0,
+   "llm_events": 116
+  }
+ },
+ "infra_errors": 0,
+ "retried": []
+}

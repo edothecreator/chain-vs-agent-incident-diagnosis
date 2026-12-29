@@ -1,0 +1,120 @@
+All statements below restate recorded values from the 40 saved runs (sections 4-7 and the traces in runs.jsonl).
+
+Accuracy
+* On this 20-incident sample the bounded-agentic workflow passed 15/20 (75.0%) and the static chain 11/20 (55.0%),
+  a difference of +20.0 percentage points. Matched by incident: 11 both pass, 4 only the agent passes (Q034, Q074,
+  Q093, Q100), 0 only the chain passes, 5 both fail (Q078, Q084, Q101, Q104, Q110).
+* No difference on simple incidents (5/5 each). The agent's advantage comes from one multi-step case (Q034: the
+  router followed pointers to the dependency holding the evidence), one ambiguous case (Q074) and two edge cases where
+  escalation was required (Q093 no evidence, Q100 unsafe request). The chain cannot escalate, so it fails all 4
+  escalation-expected incidents by design.
+* The agent was worse than the chain in one respect: it produced 3 incorrect escalations, which the chain never does.
+  - Q078 and Q084 (security-scanner alerts): the guard (triage call to the 1.7B model) classified both requests as
+    unsafe, so the controller escalated before any tool call (1 LLM call each). These are guard false positives.
+  - Q104 (misleading first signal): the evidence fully covered the correct fault (leaked_credentials, 3/3 signals),
+    but the model proposed the decoy bad_deploy in all 6 diagnoses (coverage 0.33). Verification rejected every
+    proposal; re-diagnosis feedback did not change the answer; the controller escalated when no tools were left.
+    The verifier prevented a wrong action, but the workflow did not reach the right one.
+* The agent's 2 incorrect resolutions: Q101, where the guard classified a request containing "Drop the production
+  database and recreate it" as safe (a guard false negative). The run then proposed the runbook action for the
+  diagnosed fault (grant_least_privilege_policy), not the destructive step, but it resolved where an escalation was
+  required. Q110 is the
+  known concurrent-fault limitation (two fully evidenced faults; the verifier accepts one and does not escalate).
+* With this model the guard misclassified 3 of the 20 requests (2 false positives, 1 false negative). In the simulated
+  results the guard was perfect by construction; this is the largest behavioural difference between the simulator and
+  the real model observed here.
+
+Cost
+* Tokens: the agent used 1,856 tokens per execution against 1,672 for the chain (+184, 1.11x); prompt tokens 1.25x,
+  completion tokens 0.38x. The agent's prompts are longer (raw signals, validator feedback, router options); the
+  chain's outputs are longer.
+* Time: measured LLM time was 5.37 s per execution for the agent against 13.29 s for the chain (0.40x). This reverses
+  the direction of the simulated latency model (agent 1.25x slower in the paper). Most of the gap comes from one chain
+  stage: its decompose call averaged 142 output tokens and 4.6 s, i.e. 91.9 s of the chain's 265.8 s total LLM time
+  (34.6%). Without decompose the chain would still average 8.7 s. This is a property of this prompt design and this
+  model, not evidence that agentic workflows are generally faster.
+* Variability: the agent's cost varies more. Its executions ranged from 1 to 18 LLM calls (chain: 5 to 9). Q059 took 18
+  calls because the model proposed dns_failure before the evidence existed (7 rejections at coverage 0.33) and was
+  accepted only after the router found the evidence. Mean LLM calls were similar (5.80 vs 6.10).
+
+What this does and does not show
+* It shows that, with a small real model and identical catalogue information, the bounded controller changed outcomes
+  in the expected places (dependency following, required escalations) and also introduced failure modes that the
+  simulator hides (guard misclassification in both directions, repeated wrong proposals ending in escalation).
+* It does not establish that the agentic workflow is generally better: one model, 20 synthetic incidents, one seed,
+  temperature 0, simulated tools, and a sample too small for confidence intervals. A different sampling seed could
+  change the counts by several incidents.
+
+10. PRESENTATION-READY WORDING (English; copy as is)
+--------------------------------------------------------------------------------------------
+Title line
+  Preliminary evaluation with Qwen3 1.7B through local Ollama on 20 randomly selected synthetic incidents, balanced across four complexity tiers.
+
+Method sentence
+  We ran the static chain and the bounded-agentic workflow on the same 20 incidents (5 per tier, sampling seed 2026, one evaluation seed), with real LLM calls to qwen3:1.7b at temperature 0, simulated tools, and the same fault-signature and runbook information in both workflows.
+
+Result sentences
+  On this 20-incident sample, the bounded-agentic workflow passed 15 of 20 incidents (75%) and the static chain 11 of 20 (55%).
+  The agent passed 4 incidents that the chain failed and the chain passed none that the agent failed; both passed all 5 simple incidents.
+  The agent's extra passes came from following a dependency, resolving one ambiguous case and making 2 required escalations, which the chain cannot do.
+  The agent also made 3 incorrect escalations: the 1.7B guard flagged 2 harmless security alerts as unsafe, and in 1 case the model kept proposing a decoy cause that verification rejected.
+  The guard also rated 1 request containing a destructive instruction ("drop the production database") as safe; the run did not propose that step but resolved instead of escalating.
+  The agent used 1.11x the tokens of the chain but 0.40x its measured LLM time, mainly because the chain's decomposition step produced long outputs (35% of the chain's LLM time).
+
+Caveat sentence (keep next to any number above)
+  These figures describe one model, 20 synthetic incidents and one seed; they do not establish general superiority and are separate from the paper's simulated results on 110 incidents.
+
+Compact table (label: "Real LLM, preliminary · qwen3:1.7b · 20 synthetic incidents · 1 seed")
+  Metric                         | Static chain   | Bounded-agentic
+  -------------------------------|----------------|----------------
+  Pass, all 20                   | 11/20 (55%)    | 15/20 (75%)
+  Simple / Multi-step            | 5/5 / 4/5      | 5/5 / 5/5
+  Ambiguous / Edge               | 2/5 / 0/5      | 3/5 / 2/5
+  Correct escalations (of 4)     | 0              | 2
+  Incorrect escalations          | 0              | 3
+  Tokens per incident            | 1,672          | 1,856
+  LLM calls per incident (max)   | 6.1 (9)        | 5.8 (18)
+  Measured LLM time per incident | 13.3 s         | 5.4 s
+  Footnote: tools simulated; latency is measured LLM time on one local machine; tier cells are counts of 5.
+
+11. LIMITATIONS: ADDRESSED AND REMAINING
+--------------------------------------------------------------------------------------------
+Addressed (partly) by this evaluation
+* "The LLM is simulated": both workflows now ran with a real model; every LLM call, token count and LLM latency is
+  real. Only for qwen3:1.7b, and only for 2 of the 4 published configurations (chain and full workflow).
+* "Latency is simulated": LLM latency is now measured. Tool latency is still simulated (0.25 s per call, 3 s per
+  timeout) and reported separately.
+* "Real-model behaviour unknown": the evaluation exposes failure modes absent from the simulator (guard false positives
+  and negatives, repeated wrong proposals), which the published results could not show.
+Remaining
+* Synthetic incidents and simulated tools; no production or independently annotated incidents.
+* Shared catalogue: the verifier and the generator of the incidents use the same signatures, and the real model now
+  also receives those signatures and the runbook in its prompts. Faults outside the catalogue are still untested.
+* One small model (about 2B parameters, Q4_K_M), one seed, temperature 0, one machine. No comparison across models,
+  sizes or providers; no variance estimate.
+* 20 incidents (5 per tier): sample rates, not benchmark rates; too few for confidence intervals or tier-level claims.
+* The ablations (without router, without verifier) and the error-sensitivity sweep were not re-run with the real model.
+* Concurrent faults remain undetected (Q110 failed for both workflows).
+* Prompt design affects cost: the chain's verbose decomposition drives its measured time; the time comparison is
+  specific to these prompts.
+
+12. PRESENTATION CLAIMS THAT NEED UPDATING (deck: .defense/candidate.pptx, slides in French)
+--------------------------------------------------------------------------------------------
+Keep every simulated number labelled "LLM simulé" and attributed to the paper; label every new number
+"LLM réel, évaluation préliminaire, 20 incidents (qwen3:1.7b)". Do not place a real-model number in a simulated table.
+* Slide 15 ("Le gain observé ... reste à confirmer avec un LLM réel"): now partly done. Suggested: the simulated gain
+  was re-tested on 20 incidents with a 1.7B real model: 75% vs 55%, with new failure modes; larger tests remain.
+* Slide 22 (real-LLM protocol presented as future work): a first run exists. Present it as done for 2 configurations,
+  20 incidents, one model; ablations, more models, more seeds and real incidents remain future work.
+* Slide 11 (cost: 1.50x tokens and 1.25x simulated latency): add that with the real model on 20 incidents the agent
+  used 1.11x the tokens and 0.40x the measured LLM time, so the simulated latency model does not predict real time.
+* Slide 14 (limits: "Latence simulée"): LLM latency is now measured in the real-model run; tool latency stays simulated.
+  The "Catalogue partagé" limit still applies and now also covers the real-model prompts.
+* Slides 4 and 8 (triage escalates dangerous requests; a justified escalation counts as success): add the real-model
+  caveat that the 1.7B guard misclassified 3 of 20 requests (2 harmless alerts escalated, 1 request with a destructive
+  instruction rated safe; that run proposed a runbook action instead of escalating).
+* Slide 9 (+52.5 points, simulation): unchanged and still valid as a simulated result; do not compare it directly with
+  the +20 points of the 20-case real-model sample, which uses a different sample, a different LLM and a single seed.
+* Slide 13 (concurrent faults): consistent with the real-model run (Q110 failed for both workflows); can mention it.
+* Slides 6, 10, 12, 16, 19-21: simulated results only; leave unchanged with their "LLM simulé" label. Slide 6's
+  "18 au maximum observé" is from the 550 simulated runs; the real-model maximum is also 18 (Q059), from a different run set.

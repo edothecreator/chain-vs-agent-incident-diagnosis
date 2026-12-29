@@ -63,14 +63,12 @@ The agent passed 4 incidents the chain failed; the chain passed none that the ag
 
 Each incident defines what the simulated tools return and the expected answer (resolve with a root cause and runbook action, or escalate). The file name keeps "100" from the original brief; it contains 110 incidents.
 
-### External dataset: RCAEval (installed, not yet connected)
+### External dataset: RCAEval 
 
 **[RCAEval](https://github.com/phamquiluan/RCAEval)**: a public benchmark of 735 failure cases injected into three open-source microservice systems (Online Boutique, Sock Shop, Train Ticket), with metrics, logs and traces and a ground-truth root-cause service and fault type. MIT licence.
 
 - Data: [huggingface.co/datasets/phamquiluan/RCAEval](https://huggingface.co/datasets/phamquiluan/RCAEval) · DOI [10.5281/zenodo.14590730](https://doi.org/10.5281/zenodo.14590730)
 - Paper: Pham et al., *RCAEval: A Benchmark for Root Cause Analysis of Microservice Systems with Telemetry Data*, WWW 2025 Companion ([arXiv:2412.17015](https://arxiv.org/abs/2412.17015))
-
-It is downloaded to `external/rcaeval/` (3.4 GB, not committed) but **not yet used by the pipelines**. It provides raw telemetry rather than the discrete signals our pipelines consume, and has no remediation labels, so using it needs a signal-extraction step and a service-plus-fault scoring rule. Details and download command: [`docs/datasets.md`](docs/datasets.md).
 
 ---
 

@@ -33,3 +33,6 @@ Thumbs.db
 
 # finished presentation deck (same workflow as .defense/)
 Soutenance/
+
+# external datasets (downloaded, not redistributed)
+external/

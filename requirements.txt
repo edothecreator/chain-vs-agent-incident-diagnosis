@@ -1,2 +1,13 @@
-pymupdf
+# Core pipelines, benchmark and evaluation
 pandas
+# Experiment console API (site/api)
+fastapi
+uvicorn
+pydantic
+# Tests (FastAPI test client)
+httpx
+# Optional: PDF text extraction for the literature review (src/extract_pdfs.py)
+pymupdf
+# Optional: external dataset download and inspection (scripts/rcaeval_check.py)
+huggingface_hub
+pyarrow
